@@ -240,6 +240,8 @@ return [
     'menu.events' => 'Events & Gallery',
     'menu.audit_logs' => 'Audit Logs',
     'menu.health' => 'System Health',
+    'menu.roles_permissions' => 'Roles & Permissions',
+    'menu.teacher_assignments' => 'Teacher Assignments',
     'menu.vice_principals' => 'Vice Principals',
     'menu.teacher_ratings' => 'Teacher Performance',
     'menu.student_ratings' => 'Student Performance',
@@ -390,6 +392,9 @@ return [
     'director.attendance_overview' => 'School Attendance Breakdown',
     'director.report_card_summary' => 'Report Card Publication Summary',
     'director.announcements_oversight' => 'School Announcements & Oversight',
+    'director.teacher_assignments' => 'Teacher Subject & Class Assignments',
+    'director.teacher_assignments_desc' => 'Assign specific subjects and classes to teachers for dedicated attendance tracking',
+    'roles.roles_and_permissions' => 'Dynamic Modular Roles & Permissions Management (RBAC)',
 
     'vp.dashboard_subtitle' => 'Manage academic structure, bulk student onboarding, parent accounts, attendance, and report cards',
     'vp.active_classes' => 'Active Classes',

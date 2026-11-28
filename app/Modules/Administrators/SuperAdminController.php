@@ -14,6 +14,7 @@ use App\Core\Uploader;
 use App\Core\Validator;
 use App\Modules\AuditLogs\AuditLogService;
 use App\Modules\Auth\AuthService;
+use App\Modules\Authorization\AuthorizationService;
 use App\Modules\Classrooms\SkyroomService;
 use App\Modules\Notifications\NotificationService;
 use App\Modules\Settings\SettingsService;
@@ -632,5 +633,99 @@ final class SuperAdminController extends Controller
             'skyroomDiag' => $skyroomDiag,
             'supportedLocales' => Config::get('app.supported_locales', ['fa', 'en']),
         ]);
+    }
+
+    public function roles(Request $request): Response
+    {
+        $roles = AuthorizationService::getAllRoles();
+        $permissionsGrouped = AuthorizationService::getAllPermissionsGrouped();
+
+        $stats = [
+            'total_roles' => count($roles),
+            'system_roles' => count(array_filter($roles, static fn(array $r): bool => (int) ($r['is_system'] ?? 0) === 1)),
+            'custom_roles' => count(array_filter($roles, static fn(array $r): bool => (int) ($r['is_system'] ?? 0) === 0)),
+            'total_permissions' => (int) Database::fetchColumn('SELECT COUNT(*) FROM permissions'),
+        ];
+
+        return $this->view('panels/admin/roles/index', [
+            'title' => Translator::get('menu.roles_permissions'),
+            'roles' => $roles,
+            'permissionsGrouped' => $permissionsGrouped,
+            'stats' => $stats,
+        ]);
+    }
+
+    public function createRole(Request $request): Response
+    {
+        $user = $this->authUser();
+        $data = $request->allPost();
+        $permissionIds = $request->post('permissions', []);
+        if (!is_array($permissionIds)) {
+            $permissionIds = [];
+        }
+
+        $res = AuthorizationService::createCustomRole($data, $permissionIds, (int) $user['id']);
+        if (!$res['ok']) {
+            $this->flash('error', (string) $res['error']);
+            return $this->redirect('/admin/roles');
+        }
+
+        $this->flash('success', 'نقش سفارشی جدید با موفقیت ایجاد گردید و دسترسی‌ها تنظیم شدند.');
+        return $this->redirect('/admin/roles');
+    }
+
+    public function editRole(Request $request, array $params = []): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $role = AuthorizationService::getRoleById($id);
+        if (!$role) {
+            $this->flash('error', Translator::get('errors.not_found'));
+            return $this->redirect('/admin/roles');
+        }
+
+        $permissionsGrouped = AuthorizationService::getAllPermissionsGrouped();
+        $assignedPermIds = AuthorizationService::getRolePermissionIds($id);
+
+        return $this->view('panels/admin/roles/form', [
+            'title' => 'ویرایش نقش و دسترسی‌ها: ' . ($role['display_name'] ?? $role['slug']),
+            'role' => $role,
+            'permissionsGrouped' => $permissionsGrouped,
+            'assignedPermIds' => $assignedPermIds,
+        ]);
+    }
+
+    public function updateRole(Request $request, array $params = []): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $user = $this->authUser();
+        $data = $request->allPost();
+        $permissionIds = $request->post('permissions', []);
+        if (!is_array($permissionIds)) {
+            $permissionIds = [];
+        }
+
+        $res = AuthorizationService::updateCustomRole($id, $data, $permissionIds, (int) $user['id']);
+        if (!$res['ok']) {
+            $this->flash('error', (string) $res['error']);
+            return $this->redirect('/admin/roles/' . $id . '/edit');
+        }
+
+        $this->flash('success', 'تغییرات نقش و پرمیشن‌ها با موفقیت ذخیره شد.');
+        return $this->redirect('/admin/roles');
+    }
+
+    public function deleteRole(Request $request, array $params = []): Response
+    {
+        $id = (int) ($params['id'] ?? 0);
+        $user = $this->authUser();
+
+        $res = AuthorizationService::deleteCustomRole($id, (int) $user['id']);
+        if (!$res['ok']) {
+            $this->flash('error', (string) $res['error']);
+            return $this->redirect('/admin/roles');
+        }
+
+        $this->flash('success', 'نقش سفارشی با موفقیت حذف گردید.');
+        return $this->redirect('/admin/roles');
     }
 }

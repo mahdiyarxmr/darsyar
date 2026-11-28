@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Translator;
 use App\Core\View;
 use App\Modules\Auth\AuthService;
+use App\Modules\Authorization\AuthorizationService;
 
 final class RoleMiddleware
 {
@@ -22,13 +23,34 @@ final class RoleMiddleware
     public function handle(Request $request, array $params = []): ?Response
     {
         $user = AuthService::user();
-        $role = $user['role'] ?? null;
-        if (!$user || !in_array($role, $this->allowedRoles, true)) {
+        if (!$user) {
             if ($request->isAjax()) {
                 return Response::json(['error' => Translator::get('errors.forbidden')], 403);
             }
-            return Response::html(View::render('errors/403', ['title' => '403'], 'public'), 403);
+            return Response::redirect('/login');
         }
-        return null;
+
+        $role = $user['role'] ?? null;
+        $baseRole = $user['base_role'] ?? null;
+
+        // 1. Direct role match
+        if (in_array($role, $this->allowedRoles, true)) {
+            return null;
+        }
+
+        // 2. Base role inheritance (for custom dynamic roles)
+        if ($baseRole && in_array($baseRole, $this->allowedRoles, true)) {
+            return null;
+        }
+
+        // 3. Super admin is always allowed
+        if ($role === 'super_admin' || $baseRole === 'super_admin') {
+            return null;
+        }
+
+        if ($request->isAjax()) {
+            return Response::json(['error' => Translator::get('errors.forbidden')], 403);
+        }
+        return Response::html(View::render('errors/403', ['title' => '403'], 'public'), 403);
     }
 }

@@ -66,7 +66,7 @@ $currentUri = urlencode(View::currentRequestUri());
                 </button>
                 <a href="<?= View::e(View::url('/')) ?>" class="btn btn-secondary btn-sm" aria-label="<?= View::e(Translator::get('nav.back_home')) ?>">
                     <?= Icon::svg('globe', 15) ?>
-                    <span><?= View::e(Translator::get('nav.back_home')) ?></span>
+                    <span class="hide-xs"><?= View::e(Translator::get('nav.back_home')) ?></span>
                 </a>
             </div>
             <div class="topbar-right">

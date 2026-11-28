@@ -303,6 +303,165 @@ final class DirectorController extends Controller
         ]);
     }
 
+    public function teacherAssignments(Request $request): Response
+    {
+        $selectedTeacher = (int) $request->query('teacher_id', 0);
+        $selectedClass = (int) $request->query('class_id', 0);
+        $selectedSubject = (int) $request->query('subject_id', 0);
+
+        $params = [];
+        $where = [];
+
+        if ($selectedTeacher > 0) {
+            $where[] = 'ta.teacher_id = ?';
+            $params[] = $selectedTeacher;
+        }
+        if ($selectedClass > 0) {
+            $where[] = 'ta.class_id = ?';
+            $params[] = $selectedClass;
+        }
+        if ($selectedSubject > 0) {
+            $where[] = 'ta.subject_id = ?';
+            $params[] = $selectedSubject;
+        }
+
+        $whereClause = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $assignments = Database::fetchAll(
+            "SELECT ta.id, ta.teacher_id, ta.class_id, ta.subject_id, ta.academic_year_id, ta.created_at,
+                    u.full_name AS teacher_name, u.username AS teacher_username,
+                    t.employee_code,
+                    c.name AS class_name,
+                    s.name AS subject_name, s.code AS subject_code,
+                    ay.name AS year_title
+             FROM teacher_assignments ta
+             JOIN teachers t ON t.id = ta.teacher_id
+             JOIN users u ON u.id = t.user_id
+             JOIN classes c ON c.id = ta.class_id
+             JOIN subjects s ON s.id = ta.subject_id
+             LEFT JOIN academic_years ay ON ay.id = ta.academic_year_id
+             {$whereClause}
+             ORDER BY c.name ASC, s.name ASC, u.full_name ASC",
+            $params
+        );
+
+        $teachers = Database::fetchAll(
+            'SELECT t.id, u.full_name, u.username, t.employee_code
+             FROM teachers t
+             JOIN users u ON u.id = t.user_id
+             WHERE u.status = ?
+             ORDER BY u.full_name ASC',
+            ['active']
+        );
+        $classes = Database::fetchAll('SELECT id, name FROM classes ORDER BY name ASC');
+        $subjects = Database::fetchAll('SELECT id, name, code FROM subjects ORDER BY name ASC');
+        $years = Database::fetchAll('SELECT id, name, is_active FROM academic_years ORDER BY id DESC');
+
+        $stats = [
+            'total_assignments' => (int) Database::fetchColumn('SELECT COUNT(*) FROM teacher_assignments'),
+            'distinct_teachers' => (int) Database::fetchColumn('SELECT COUNT(DISTINCT teacher_id) FROM teacher_assignments'),
+            'distinct_classes' => (int) Database::fetchColumn('SELECT COUNT(DISTINCT class_id) FROM teacher_assignments'),
+            'distinct_subjects' => (int) Database::fetchColumn('SELECT COUNT(DISTINCT subject_id) FROM teacher_assignments'),
+        ];
+
+        return $this->view('panels/director/teacher_assignments', [
+            'title' => Translator::get('director.teacher_assignments'),
+            'assignments' => $assignments,
+            'teachers' => $teachers,
+            'classes' => $classes,
+            'subjects' => $subjects,
+            'years' => $years,
+            'stats' => $stats,
+            'selectedTeacher' => $selectedTeacher,
+            'selectedClass' => $selectedClass,
+            'selectedSubject' => $selectedSubject,
+        ]);
+    }
+
+    public function createTeacherAssignment(Request $request): Response
+    {
+        $teacherId = (int) $request->post('teacher_id', 0);
+        $classId = (int) $request->post('class_id', 0);
+        $subjectId = (int) $request->post('subject_id', 0);
+        $yearId = (int) $request->post('academic_year_id', 0);
+
+        if ($teacherId <= 0 || $classId <= 0 || $subjectId <= 0) {
+            $this->flash('error', 'انتخاب معلم، کلاس و درس الزامی است.');
+            return $this->redirect('/director/teacher-assignments');
+        }
+
+        if ($yearId <= 0) {
+            $currYear = Database::fetch('SELECT id FROM academic_years WHERE is_active = 1 LIMIT 1');
+            $yearId = (int) ($currYear['id'] ?? 1);
+        }
+
+        $exists = (int) Database::fetchColumn(
+            'SELECT COUNT(*) FROM teacher_assignments WHERE teacher_id = ? AND class_id = ? AND subject_id = ?',
+            [$teacherId, $classId, $subjectId]
+        );
+        if ($exists > 0) {
+            $this->flash('error', 'این معلم در حال حاضر به عنوان دبیر این درس برای این کلاس ثبت شده است.');
+            return $this->redirect('/director/teacher-assignments');
+        }
+
+        $user = $this->authUser();
+        Database::transaction(static function () use ($teacherId, $classId, $subjectId, $yearId, $user): void {
+            Database::execute(
+                'INSERT INTO teacher_assignments (teacher_id, class_id, subject_id, academic_year_id, created_at)
+                 VALUES (?, ?, ?, ?, ?)',
+                [$teacherId, $classId, $subjectId, $yearId, date('Y-m-d H:i:s')]
+            );
+
+            $csExists = (int) Database::fetchColumn(
+                'SELECT COUNT(*) FROM class_subjects WHERE class_id = ? AND subject_id = ?',
+                [$classId, $subjectId]
+            );
+            if ($csExists === 0) {
+                Database::execute(
+                    'INSERT INTO class_subjects (class_id, subject_id, weekly_hours) VALUES (?, ?, 4)',
+                    [$classId, $subjectId]
+                );
+            }
+        });
+
+        AuditLogService::log((int) $user['id'], 'teacher_assignments.create', 'teacher_assignment', null, [
+            'teacher_id' => $teacherId,
+            'class_id' => $classId,
+            'subject_id' => $subjectId,
+            'academic_year_id' => $yearId,
+        ]);
+
+        $this->flash('success', 'تخصیص درس و کلاس به معلم با موفقیت انجام شد. اکنون حضور و غیاب این درس برای معلم فعال است.');
+        return $this->redirect('/director/teacher-assignments');
+    }
+
+    public function deleteTeacherAssignment(Request $request, array $params = []): Response
+    {
+        $id = (int) ($params['id'] ?? $request->post('id', 0));
+        if ($id <= 0) {
+            $this->flash('error', Translator::get('errors.not_found'));
+            return $this->redirect('/director/teacher-assignments');
+        }
+
+        $assignment = Database::fetch('SELECT * FROM teacher_assignments WHERE id = ?', [$id]);
+        if (!$assignment) {
+            $this->flash('error', Translator::get('errors.not_found'));
+            return $this->redirect('/director/teacher-assignments');
+        }
+
+        Database::execute('DELETE FROM teacher_assignments WHERE id = ?', [$id]);
+
+        $user = $this->authUser();
+        AuditLogService::log((int) $user['id'], 'teacher_assignments.delete', 'teacher_assignment', $id, [
+            'teacher_id' => $assignment['teacher_id'],
+            'class_id' => $assignment['class_id'],
+            'subject_id' => $assignment['subject_id'],
+        ]);
+
+        $this->flash('success', 'تخصیص درس با موفقیت لغو و حذف گردید.');
+        return $this->redirect('/director/teacher-assignments');
+    }
+
     private function classComparisons(): array
     {
         return Database::fetchAll(

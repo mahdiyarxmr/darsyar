@@ -196,10 +196,14 @@ final class VicePrincipalController extends Controller
         $counselors = Database::fetchAll(
             'SELECT c.*, u.username, u.full_name, u.email, u.status FROM counselors c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC'
         );
+        $availableRoles = Database::fetchAll(
+            "SELECT slug, display_name, base_role FROM roles WHERE slug NOT IN ('student', 'parent') ORDER BY is_system DESC, id ASC"
+        );
         return $this->view('panels/vice_principal/staff', [
             'title' => Translator::get('menu.users_staff'),
             'teachers' => $teachers,
             'counselors' => $counselors,
+            'availableRoles' => $availableRoles,
         ]);
     }
 
@@ -208,7 +212,7 @@ final class VicePrincipalController extends Controller
         $data = $request->allPost();
         $v = new Validator();
         if (!$v->validate($data, [
-            'role' => 'required|in:teacher,counselor',
+            'role' => 'required|min:2|max:60',
             'full_name' => 'required|min:2|max:150',
             'username' => 'required|min:3|max:80',
             'password' => 'required|min:8|max:128',
@@ -218,13 +222,19 @@ final class VicePrincipalController extends Controller
             return $this->redirect('/vice-principal/staff');
         }
 
+        $roleRow = Database::fetch('SELECT id, slug, base_role FROM roles WHERE slug = ? LIMIT 1', [trim((string) $data['role'])]);
+        if (!$roleRow) {
+            $this->flash('error', 'نقش انتخاب شده در سیستم نامعتبر است.');
+            return $this->redirect('/vice-principal/staff');
+        }
+
         if (Database::fetch('SELECT id FROM users WHERE username = ?', [trim((string) $data['username'])])) {
             $this->flash('error', Translator::get('admin.username_exists'));
             return $this->redirect('/vice-principal/staff');
         }
 
         $now = date('Y-m-d H:i:s');
-        Database::transaction(static function () use ($data, $now): void {
+        Database::transaction(static function () use ($data, $roleRow, $now): void {
             $uid = Database::insert(
                 'INSERT INTO users (username, email, password_hash, full_name, locale, theme, status, must_change_password, created_at, updated_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)',
@@ -240,18 +250,24 @@ final class VicePrincipalController extends Controller
                     $now,
                 ]
             );
-            $roleId = (int) Database::fetchColumn('SELECT id FROM roles WHERE slug = ?', [$data['role']]);
-            Database::execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [$uid, $roleId]);
 
-            if ($data['role'] === 'teacher') {
+            Database::execute('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [$uid, (int) $roleRow['id']]);
+
+            $base = $roleRow['base_role'] ?? $roleRow['slug'];
+            if ($roleRow['slug'] === 'teacher' || $base === 'teacher') {
                 Database::insert(
                     'INSERT INTO teachers (user_id, employee_code, specialization, hire_date) VALUES (?, ?, ?, ?)',
                     [$uid, trim((string) $data['employee_code']), trim((string) ($data['specialization'] ?? '')), date('Y-m-d')]
                 );
-            } else {
+            } elseif ($roleRow['slug'] === 'counselor' || $base === 'counselor') {
                 Database::insert(
                     'INSERT INTO counselors (user_id, employee_code, specialty) VALUES (?, ?, ?)',
                     [$uid, trim((string) $data['employee_code']), trim((string) ($data['specialization'] ?? ''))]
+                );
+            } else {
+                Database::insert(
+                    'INSERT INTO administrators (user_id, title, department) VALUES (?, ?, ?)',
+                    [$uid, trim((string) $data['full_name']), 'کادر آموزشی و اجرایی']
                 );
             }
         });

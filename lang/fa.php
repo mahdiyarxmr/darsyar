@@ -240,6 +240,8 @@ return [
     'menu.events' => 'رویدادها و گالری',
     'menu.audit_logs' => 'گزارش‌های امنیتی و ممیزی',
     'menu.health' => 'سلامت سامانه و عیب‌یابی',
+    'menu.roles_permissions' => 'نقش‌ها و دسترسی‌ها',
+    'menu.teacher_assignments' => 'تخصیص دروس معلمان',
     'menu.vice_principals' => 'مدیریت معاونین',
     'menu.teacher_ratings' => 'ارزیابی عملکرد دبیران',
     'menu.student_ratings' => 'ارزیابی پیشرفت دانش‌آموزان',
@@ -390,6 +392,9 @@ return [
     'director.attendance_overview' => 'آمار حضور و غیاب کل مدرسه',
     'director.report_card_summary' => 'وضعیت کارنامه‌های صادرشده',
     'director.announcements_oversight' => 'اطلاعیه‌ها و نظارت اجرایی مدرسه',
+    'director.teacher_assignments' => 'تخصیص دروس و کلاس‌ها به معلمان',
+    'director.teacher_assignments_desc' => 'تعیین دبیر مربوط به هر درس در هر کلاس آموزشی جهت تفکیک دفاتر حضور و غیاب کلاسی',
+    'roles.roles_and_permissions' => 'مدیریت پویا و تفکیکی نقش‌ها و سطوح دسترسی (RBAC)',
 
     'vp.dashboard_subtitle' => 'مدیریت ساختار سال تحصیلی، ثبت گروهی دانش‌آموزان، تولید حساب اولیا، حضور و غیاب و کارنامه',
     'vp.active_classes' => 'کلاس‌های فعال',

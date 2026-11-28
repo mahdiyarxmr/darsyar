@@ -8,6 +8,7 @@ use App\Core\View;
 
 $teachers = $teachers ?? [];
 $counselors = $counselors ?? [];
+$availableRoles = $availableRoles ?? [];
 ?>
 <?= Ui::breadcrumbs([['label' => Translator::get('panel.vice_principal'), 'url' => '/vice-principal/dashboard'], ['label' => Translator::get('menu.users_staff')]]) ?>
 <div class="page-header">
@@ -22,8 +23,14 @@ $counselors = $counselors ?? [];
             <div class="form-group">
                 <label class="form-label"><?= View::e(Translator::get('common.role')) ?></label>
                 <select class="form-control" name="role">
-                    <option value="teacher"><?= View::e(Translator::get('roles.teacher')) ?></option>
-                    <option value="counselor"><?= View::e(Translator::get('roles.counselor')) ?></option>
+                    <?php if (!empty($availableRoles)): ?>
+                        <?php foreach ($availableRoles as $r): ?>
+                            <option value="<?= View::e($r['slug']) ?>"><?= View::e($r['display_name'] ?: Translator::get('roles.' . $r['slug'], $r['slug'])) ?> (<?= View::e($r['slug']) ?>)</option>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <option value="teacher"><?= View::e(Translator::get('roles.teacher')) ?></option>
+                        <option value="counselor"><?= View::e(Translator::get('roles.counselor')) ?></option>
+                    <?php endif; ?>
                 </select>
             </div>
             <div class="form-group"><label class="form-label"><?= View::e(Translator::get('common.full_name')) ?></label><input class="form-control" name="full_name" required></div>

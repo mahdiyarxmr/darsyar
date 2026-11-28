@@ -18,16 +18,19 @@ $menus = [
         ['label' => 'menu.announcements', 'url' => '/admin/announcements', 'icon' => 'megaphone'],
         ['label' => 'menu.events', 'url' => '/admin/events', 'icon' => 'calendar'],
         ['label' => 'menu.settings', 'url' => '/admin/settings', 'icon' => 'settings'],
+        ['label' => 'menu.roles_permissions', 'url' => '/admin/roles', 'icon' => 'shield'],
         ['label' => 'menu.audit_logs', 'url' => '/admin/audit-logs', 'icon' => 'shield-check'],
         ['label' => 'menu.health', 'url' => '/admin/health', 'icon' => 'activity'],
     ],
     'director' => [
         ['label' => 'menu.overview', 'url' => '/director/dashboard', 'icon' => 'layout-dashboard'],
+        ['label' => 'menu.teacher_assignments', 'url' => '/director/teacher-assignments', 'icon' => 'book-open'],
         ['label' => 'menu.vice_principals', 'url' => '/director/vice-principals', 'icon' => 'users'],
         ['label' => 'menu.teacher_ratings', 'url' => '/director/teacher-ratings', 'icon' => 'award'],
         ['label' => 'menu.student_ratings', 'url' => '/director/student-ratings', 'icon' => 'graduation-cap'],
         ['label' => 'menu.class_comparison', 'url' => '/director/class-comparison', 'icon' => 'bar-chart'],
         ['label' => 'menu.reports', 'url' => '/director/reports', 'icon' => 'file-text'],
+        ['label' => 'menu.roles_permissions', 'url' => '/admin/roles', 'icon' => 'shield'],
         ['label' => 'menu.announcements', 'url' => '/director/announcements', 'icon' => 'megaphone'],
         ['label' => 'menu.timetables', 'url' => '/director/timetables', 'icon' => 'calendar'],
     ],
@@ -80,7 +83,9 @@ $menus = [
     ],
 ];
 
-$items = $menus[$role] ?? [];
+$user = \App\Modules\Auth\AuthService::user();
+$baseRole = $user['base_role'] ?? $role;
+$items = $menus[$role] ?? ($menus[$baseRole] ?? []);
 ?>
 <?php foreach ($items as $item): ?>
     <?php $active = str_starts_with($currentPath, $item['url']); ?>

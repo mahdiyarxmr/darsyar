@@ -81,6 +81,12 @@ $router->post('/admin/settings', [SuperAdminController::class, 'saveSettings'], 
 $router->post('/admin/settings/test-skyroom', [SuperAdminController::class, 'testSkyroom'], $sa);
 $router->get('/admin/audit-logs', [SuperAdminController::class, 'auditLogs'], $sa);
 $router->get('/admin/health', [SuperAdminController::class, 'health'], $sa);
+$saOrDir = array_merge($auth, [[RoleMiddleware::class, 'super_admin|director']]);
+$router->get('/admin/roles', [SuperAdminController::class, 'roles'], $saOrDir);
+$router->post('/admin/roles/create', [SuperAdminController::class, 'createRole'], $saOrDir);
+$router->get('/admin/roles/{id}/edit', [SuperAdminController::class, 'editRole'], $saOrDir);
+$router->post('/admin/roles/{id}/update', [SuperAdminController::class, 'updateRole'], $saOrDir);
+$router->post('/admin/roles/{id}/delete', [SuperAdminController::class, 'deleteRole'], $saOrDir);
 
 // PANEL 2 — School Director
 $dir = array_merge($auth, [[RoleMiddleware::class, 'director']]);
@@ -98,6 +104,9 @@ $router->get('/director/reports/export-csv', [DirectorController::class, 'export
 $router->get('/director/announcements', [DirectorController::class, 'announcements'], $dir);
 $router->post('/director/announcements/create', [DirectorController::class, 'createAnnouncement'], $dir);
 $router->get('/director/timetables', [DirectorController::class, 'timetables'], $dir);
+$router->get('/director/teacher-assignments', [DirectorController::class, 'teacherAssignments'], $dir);
+$router->post('/director/teacher-assignments/create', [DirectorController::class, 'createTeacherAssignment'], $dir);
+$router->post('/director/teacher-assignments/{id}/delete', [DirectorController::class, 'deleteTeacherAssignment'], $dir);
 
 // PANEL 3 — Vice Principal
 $vp = array_merge($auth, [[RoleMiddleware::class, 'vice_principal']]);

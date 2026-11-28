@@ -315,17 +315,18 @@ code {
 }
 
 .topbar {
-    height: var(--topbar-h);
+    min-height: var(--topbar-h);
+    height: auto;
     background: var(--surface);
     border-bottom: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-inline: 24px;
+    padding: 8px 24px;
     position: sticky;
     top: 0;
     z-index: 30;
-    gap: 12px;
+    gap: 10px;
 }
 
 .topbar-left, .topbar-right {
@@ -1433,7 +1434,9 @@ table.table tbody tr:hover { background: var(--surface-2); }
     .main-area { margin-inline-start: 0; }
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     .page-content { padding: 16px; }
-    .topbar { padding-inline: 14px; }
+    .topbar { padding: 8px 14px; }
+    .hide-xs { display: none; }
+    .topbar-right { flex-wrap: nowrap; gap: 6px; }
     .modal-backdrop { align-items: flex-end; padding: 0; }
     .modal { border-radius: 26px 26px 0 0; max-width: 100%; border-bottom: none; }
 }

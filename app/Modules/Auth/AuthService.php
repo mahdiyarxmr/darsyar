@@ -33,7 +33,7 @@ final class AuthService
         }
 
         $user = Database::fetch(
-            'SELECT u.*, r.slug AS role
+            'SELECT u.*, r.slug AS role, r.base_role, r.display_name, r.home_route, r.is_system
              FROM users u
              LEFT JOIN user_roles ur ON ur.user_id = u.id
              LEFT JOIN roles r ON r.id = ur.role_id
